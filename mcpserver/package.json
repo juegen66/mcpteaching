@@ -1,0 +1,26 @@
+{
+  "name": "filesystem-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP Server for filesystem operations",
+  "main": "filesystem_server.js",
+  "scripts": {
+    "build": "tsc demo.ts",
+    "start": "node filesystem_server.js",
+    "dev": "ts-node filesystem_server.ts",
+    "mcp": "ts-node demo.ts"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.0.12",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3"
+  },
+  "bin": {
+    "filesystem-server": "./filesystem_server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.15.1",
+    "express": "^5.1.0",
+    "zod": "^3.25.76"
+  }
+}

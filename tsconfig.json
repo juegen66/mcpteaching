@@ -1,0 +1,27 @@
+{
+  "ts-node": {
+    "esm": true,
+    "experimentalSpecifierResolution": "node"
+  },
+  "compilerOptions": {
+    // --- 目标环境与模块系统 (建议更新为更现代的配置) ---
+    "target": "ES2022",
+    "module": "Node16",
+    
+    // --- 输出目录配置 (解决你问题的关键) ---
+    "outDir": "./dist",
+    "rootDir": "./src",
+
+    // --- 兼容性与严格性检查 ---
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "skipLibCheck": true,
+    
+    // --- 类型声明文件路径 ---
+    "typeRoots": ["./node_modules/@types", "./src/types"]
+  },
+  // --- 指定编译范围 ---
+  "include": ["src/**/*"], // 只编译 src 目录下的文件
+  "exclude": ["node_modules"] // 排除 node_modules 目录
+}
