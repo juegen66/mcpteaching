@@ -1,5 +1,12 @@
+/**
+ * @file Supabase向量数据库封装
+ * @description 使用Supabase作为向量存储后端，提供文档的增删改查与相似度检索功能
+ */
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
+/**
+ * 文档接口，对应数据库中的documents表
+ */
 interface Document {
     id?: string; 
     embedding: number[];
@@ -7,13 +14,19 @@ interface Document {
 
 }
 
-// 定义向量查询结果的类型
+/**
+ * 向量查询结果的类型定义
+ */
 export interface MatchedDocument {
     content: string;
     similarity: number;
 
 }
 
+/**
+ * VectorStore 类
+ * 负责管理向量数据的持久化与检索，通过Supabase的向量扩展实现相似度匹配
+ */
 class VectorStore {
     private supabase: SupabaseClient;
 
@@ -26,10 +39,10 @@ class VectorStore {
     }
 
     /**
-     * 将单个嵌入及其关联内容添加到 'documents' 表。
-     * @param embedding 向量嵌入（数字数组）。
-     * @param content 原始文本内容。
-     * @returns 插入的数据，或抛出错误。
+     * 将单个嵌入及其关联内容添加到 'documents' 表
+     * @param embedding 向量嵌入（数字数组）
+     * @param content 原始文本内容
+     * @returns 插入的数据，或抛出错误
      */
     async addEmbedding(embedding: number[], content: string): Promise<Document | null> {
         try {
@@ -57,9 +70,9 @@ class VectorStore {
     }
 
     /**
-     * 以批量方式向 'documents' 表添加多个嵌入及其关联内容。
-     * @param documents 包含嵌入和内容的对象的数组。
-     * @returns 插入的数据数组，或抛出错误。
+     * 以批量方式向 'documents' 表添加多个嵌入及其关联内容
+     * @param documents 包含嵌入和内容的对象的数组
+     * @returns 插入的数据数组，或抛出错误
      */
     async addEmbeddingsBatch(documents: { embedding: number[], content: string }[]): Promise<Document[] | null> {
         if (documents.length === 0) {
@@ -90,11 +103,12 @@ class VectorStore {
     }
 
     /**
-     * 查询 Supabase 向量存储以获取相似文档。
-     * @param embedding 查询向量嵌入。
-     * @param topK 返回最相似文档的数量。
-     * @param threshold 相似度阈值（例如，余弦相似度）。
-     * @returns 匹配文档的数组，如果发生错误则为 null。
+     * 查询 Supabase 向量存储以获取相似文档
+     * @param embedding 查询向量嵌入
+     * @param topK 返回最相似文档的数量
+     * @param threshold 相似度阈值（例如，余弦相似度）
+     * @returns 匹配文档的数组，如果发生错误则为 null
+     * @description 通过RPC调用数据库函数match_documents实现向量相似度搜索
      */
     async queryVectors(embedding: number[], topK: number = 5, threshold: number = 0.3): Promise<MatchedDocument[] | null> {
         try {
@@ -123,9 +137,9 @@ class VectorStore {
     }
 
     /**
-     * 根据 ID 删除文档。
-     * @param id 要删除的文档的 ID。
-     * @returns 删除的数据，或抛出错误。
+     * 根据 ID 删除文档
+     * @param id 要删除的文档的 ID
+     * @returns 删除的数据，或抛出错误
      */
     async deleteEmbedding(id: string): Promise<Document | null> {
         try {

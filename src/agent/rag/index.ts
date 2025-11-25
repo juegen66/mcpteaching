@@ -1,3 +1,7 @@
+/**
+ * @file 嵌入检索器（Embedding Retriever）
+ * @description 提供文档、文件、查询的向量化与检索功能，支持RAG应用场景
+ */
 import { logTitle } from "../../utils/log.js";
 import 'dotenv/config';
 import VectorStore from './vectorstore/index.js';
@@ -6,7 +10,13 @@ import pdf from 'pdf-parse-debugging-disabled'; // 用于解析PDF文件
 import MarkdownIt from 'markdown-it'; // 用于解析Markdown文件
 import { MatchedDocument } from './vectorstore/index.js';
 
-// 辅助函数：将文本分割成块
+/**
+ * 辅助函数：将长文本分割成多个文本块（chunking）
+ * @param text 原始文本
+ * @param chunkSize 每个文本块的最大字符长度
+ * @param overlap 相邻文本块的重叠字符数
+ * @returns 文本块数组
+ */
 function chunkText(text: string, chunkSize: number = 500, overlap: number = 50): string[] {
     const chunks: string[] = [];
     let i = 0;
@@ -28,7 +38,10 @@ function chunkText(text: string, chunkSize: number = 500, overlap: number = 50):
     return chunks;
 }
 
-
+/**
+ * EmbeddingRetriever 类
+ * 负责将文本或文件内容转换为向量（embedding），存储到向量数据库，并支持相似性检索
+ */
 export default class EmbeddingRetriever {
     private embeddingModel: string = "embedding-3";
     private vectorStore: VectorStore;
@@ -38,6 +51,11 @@ export default class EmbeddingRetriever {
         this.vectorStore = new VectorStore();
     }
 
+    /**
+     * 将单条消息向量化并存储到向量库
+     * @param document 文档文本
+     * @returns 生成的向量
+     */
     async embedMessage(document: string) {
         logTitle('EMBEDDING MESSAGE');
         const embedding = await this.embed(document);
@@ -45,6 +63,11 @@ export default class EmbeddingRetriever {
         return embedding;
     }
 
+    /**
+     * 将用户查询向量化（不存储）
+     * @param query 查询文本
+     * @returns 生成的向量
+     */
     async embedQuery(query: string) {
         logTitle('EMBEDDING QUERY');
         const embedding = await this.embed(query);
@@ -52,7 +75,7 @@ export default class EmbeddingRetriever {
     }
 
     /**
-     * 读取并嵌入文件内容（支持PDF, Markdown, TXT）
+     * 读取文件并嵌入文件内容（支持PDF, Markdown, TXT）
      * @param filePath 文件的路径
      * @returns 嵌入的文本块及其原始文本
      */
@@ -62,6 +85,7 @@ export default class EmbeddingRetriever {
         const fileExtension = filePath.split('.').pop()?.toLowerCase();
 
         try {
+            // 根据文件类型选择不同的解析方式
             if (fileExtension === 'pdf') {
                 const dataBuffer = await fs.readFile(filePath);
                 const data = await pdf(dataBuffer);
@@ -85,6 +109,7 @@ export default class EmbeddingRetriever {
         const textChunks = chunkText(fileContent);
         const embeddedChunks: { embedding: number[], text: string }[] = [];
 
+        // 逐块向量化并存储
         for (const chunk of textChunks) {
             if (chunk.trim().length > 0) { // 确保块不是空的
                 const embedding = await this.embed(chunk);
@@ -95,6 +120,11 @@ export default class EmbeddingRetriever {
         return embeddedChunks;
     }
 
+    /**
+     * 调用外部API进行向量化（私有方法）
+     * @param document 输入文本
+     * @returns 向量数组
+     */
     private async embed(document: string): Promise<number[]> {
         const response = await fetch(`${process.env.EMBEDDING_BASE_URL}`, {
             method: 'POST',
@@ -117,6 +147,12 @@ export default class EmbeddingRetriever {
         }
     }
 
+    /**
+     * 检索与查询相似的文档
+     * @param query 查询文本
+     * @param topK 返回前K个最相关的结果
+     * @returns 匹配文档内容数组
+     */
     async retrieve(query: string, topK: number = 5): Promise<string[] | null> {
         const queryEmbedding = await this.embedQuery(query);
         const result = await this.vectorStore.queryVectors(queryEmbedding, topK);
